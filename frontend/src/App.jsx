@@ -15,7 +15,7 @@ import {
 
 import "./App.css";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "https://sentinel-ai-api-g6w2.onrender.com";
 
 const chartData = [
   { time: "00:00", threats: 12, events: 35 },
