@@ -66,7 +66,7 @@ function App() {
       ]);
 
       if (!eventsResponse.ok || !statsResponse.ok) {
-        throw new Error("Could not retrieve dashboard data");
+        throw new Error("Could not retrieve dashboard data.");
       }
 
       const eventsData = await eventsResponse.json();
@@ -103,9 +103,7 @@ function App() {
   useEffect(() => {
     if (!autoRefresh) return;
 
-    const interval = window.setInterval(() => {
-      loadDashboard();
-    }, 30000);
+    const interval = window.setInterval(loadDashboard, 30000);
 
     return () => window.clearInterval(interval);
   }, [autoRefresh]);
@@ -314,17 +312,8 @@ function App() {
 }
 
 function Overview({
-  stats,
-  events,
-  apiStatus,
-  loading,
-  analysed,
-  setAnalysed,
-  search,
-  setSearch,
-  onRefresh,
-  onViewAll,
-  onOpenAnalyst
+  stats, events, apiStatus, loading, analysed, setAnalysed,
+  search, setSearch, onRefresh, onViewAll, onOpenAnalyst
 }) {
   return (
     <div className="content">
@@ -368,7 +357,7 @@ function Overview({
 
           <p>
             Dashboard statistics and security events are retrieved
-            from your local database.
+            from your backend database.
           </p>
         </div>
 
@@ -378,30 +367,10 @@ function Overview({
       </section>
 
       <section className="stats">
-        <Stat
-          title="Security Events"
-          value={stats.total_events}
-          icon={Activity}
-          color="purple"
-        />
-        <Stat
-          title="High-Risk Threats"
-          value={stats.high_risk_events}
-          icon={ShieldAlert}
-          color="red"
-        />
-        <Stat
-          title="Low-Risk Events"
-          value={stats.low_risk_events}
-          icon={ShieldCheck}
-          color="green"
-        />
-        <Stat
-          title="Average Risk Score"
-          value={stats.average_risk_score}
-          icon={Zap}
-          color="orange"
-        />
+        <Stat title="Security Events" value={stats.total_events} icon={Activity} color="purple" />
+        <Stat title="High-Risk Threats" value={stats.high_risk_events} icon={ShieldAlert} color="red" />
+        <Stat title="Low-Risk Events" value={stats.low_risk_events} icon={ShieldCheck} color="green" />
+        <Stat title="Average Risk Score" value={stats.average_risk_score} icon={Zap} color="orange" />
       </section>
 
       <section className="middle-grid">
@@ -423,36 +392,15 @@ function Overview({
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData}>
                 <defs>
-                  <linearGradient
-                    id="purpleFill"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
+                  <linearGradient id="purpleFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#9874ff" stopOpacity={0.35} />
                     <stop offset="100%" stopColor="#9874ff" stopOpacity={0} />
                   </linearGradient>
                 </defs>
 
-                <CartesianGrid
-                  stroke="#293044"
-                  strokeDasharray="4 4"
-                  vertical={false}
-                />
-
-                <XAxis
-                  dataKey="time"
-                  stroke="#858da2"
-                  tickLine={false}
-                  axisLine={false}
-                />
-
-                <YAxis
-                  stroke="#858da2"
-                  tickLine={false}
-                  axisLine={false}
-                />
+                <CartesianGrid stroke="#293044" strokeDasharray="4 4" vertical={false} />
+                <XAxis dataKey="time" stroke="#858da2" tickLine={false} axisLine={false} />
+                <YAxis stroke="#858da2" tickLine={false} axisLine={false} />
 
                 <Tooltip
                   contentStyle={{
@@ -462,21 +410,8 @@ function Overview({
                   }}
                 />
 
-                <Area
-                  type="monotone"
-                  dataKey="events"
-                  stroke="#42a5ff"
-                  fill="transparent"
-                  strokeWidth={2}
-                />
-
-                <Area
-                  type="monotone"
-                  dataKey="threats"
-                  stroke="#9874ff"
-                  fill="url(#purpleFill)"
-                  strokeWidth={2.5}
-                />
+                <Area type="monotone" dataKey="events" stroke="#42a5ff" fill="transparent" strokeWidth={2} />
+                <Area type="monotone" dataKey="threats" stroke="#9874ff" fill="url(#purpleFill)" strokeWidth={2.5} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -485,12 +420,10 @@ function Overview({
         <div className="panel ai-panel">
           <div className="ai-title">
             <BrainCircuit size={23} />
-
             <div>
-              <h3>AI Security Analyst</h3>
+              <h3>Security Analyst</h3>
               <small>SECURITY INTELLIGENCE</small>
             </div>
-
             <span>● READY</span>
           </div>
 
@@ -499,7 +432,7 @@ function Overview({
             <h3>Your security intelligence, simplified.</h3>
             <p>
               Review recorded security events and understand potential
-              risks with your security analysis module.
+              risks using the SENTINEL analyst module.
             </p>
           </div>
 
@@ -507,7 +440,7 @@ function Overview({
             <small>✦ OBSERVATION</small>
             <p>
               {analysed
-                ? `There are ${stats.high_risk_events ?? 0} high-risk events to prioritise for investigation.`
+                ? `${stats.high_risk_events ?? 0} high-risk events are available for investigation.`
                 : `${stats.total_events ?? 0} recorded security events are available for review.`}
             </p>
           </div>
@@ -519,7 +452,7 @@ function Overview({
           </button>
 
           <small className="disclaimer">
-            RULE-BASED DEMONSTRATION · NOT A LIVE AI ASSESSMENT
+            RULE-BASED ANALYST · NOT GENERATIVE AI
           </small>
         </div>
       </section>
@@ -564,13 +497,8 @@ function Overview({
                       <strong>{event.name}</strong>
                       <small>{event.id}</small>
                     </td>
-
                     <td className="ip">{event.ip}</td>
-
-                    <td>
-                      <SeverityBadge severity={event.severity} />
-                    </td>
-
+                    <td><SeverityBadge severity={event.severity} /></td>
                     <td className="time">
                       <Clock size={13} /> {event.time}
                     </td>
@@ -578,9 +506,7 @@ function Overview({
                 ))}
 
                 {events.length === 0 && (
-                  <tr>
-                    <td colSpan="4">No matching events.</td>
-                  </tr>
+                  <tr><td colSpan="4">No matching events.</td></tr>
                 )}
               </tbody>
             </table>
@@ -598,7 +524,7 @@ function Overview({
 
           {[
             ["Application server", "API service"],
-            ["Database", "Local SQLite database"],
+            ["Database", "SQLite database"],
             ["Network monitor", "Recorded event data"],
             ["Security engine", "Rule-based detection"]
           ].map(([name, detail]) => (
@@ -628,9 +554,7 @@ function ThreatDetection({ events, onRefresh, loading }) {
   const [selectedEvent, setSelectedEvent] = useState(null);
 
   const filteredEvents = events.filter(event => {
-    const matchesSeverity =
-      severity === "ALL" || event.severity === severity;
-
+    const matchesSeverity = severity === "ALL" || event.severity === severity;
     const matchesSearch =
       `${event.name} ${event.ip} ${event.id}`
         .toLowerCase()
@@ -718,10 +642,7 @@ function ThreatDetection({ events, onRefresh, loading }) {
                   <td>{event.riskScore}</td>
                   <td className="time">{event.time}</td>
                   <td>
-                    <button
-                      className="ai-button"
-                      onClick={() => setSelectedEvent(event)}
-                    >
+                    <button className="ai-button" onClick={() => setSelectedEvent(event)}>
                       <Eye size={15} /> Inspect
                     </button>
                   </td>
@@ -729,9 +650,7 @@ function ThreatDetection({ events, onRefresh, loading }) {
               ))}
 
               {filteredEvents.length === 0 && (
-                <tr>
-                  <td colSpan="6">No matching security events found.</td>
-                </tr>
+                <tr><td colSpan="6">No matching security events found.</td></tr>
               )}
             </tbody>
           </table>
@@ -749,7 +668,6 @@ function ThreatDetection({ events, onRefresh, loading }) {
 
           <div style={{ marginTop: 20 }}>
             <strong>Detected indicators</strong>
-
             {selectedEvent.threats?.length > 0 ? (
               <ul>
                 {selectedEvent.threats.map((threat, index) => (
@@ -775,65 +693,81 @@ function ThreatDetection({ events, onRefresh, loading }) {
 
 function AIAnalyst({ events, stats, onRefresh, loading }) {
   const [analysis, setAnalysis] = useState(null);
+  const [analysing, setAnalysing] = useState(false);
+  const [error, setError] = useState("");
 
-  function runAnalysis() {
-    const highRisk = events.filter(
-      event => ["HIGH", "CRITICAL"].includes(event.severity)
-    );
-
-    const mediumRisk = events.filter(
-      event => event.severity === "MEDIUM"
-    );
-
-    const lowRisk = events.filter(
-      event => event.severity === "LOW"
-    );
-
-    const indicators = [
-      ...new Set(events.flatMap(event => event.threats || []))
-    ];
-
-    const recommendations = [];
-
-    if (highRisk.length > 0) {
-      recommendations.push(
-        "Prioritise investigation of HIGH and CRITICAL security events."
-      );
+  async function runAnalysis() {
+    if (!events.length) {
+      setError("No security events are available to analyse.");
+      return;
     }
 
-    if (mediumRisk.length > 0) {
-      recommendations.push(
-        "Review medium-risk events for repeated or related activity."
-      );
-    }
+    setAnalysing(true);
+    setError("");
+    setAnalysis(null);
 
-    if (indicators.length > 0) {
-      recommendations.push(
-        "Review the recorded detection indicators and determine whether additional investigation is necessary."
-      );
-    }
+    try {
+      const reports = await Promise.all(
+        events.map(async event => {
+          const eventId = Number(
+            String(event.id).replace(/^EVT-/, "")
+          );
 
-    if (events.length === 0) {
-      recommendations.push(
-        "No recorded events are available. Submit a test event through the API to populate the analysis."
-      );
-    }
+          if (!Number.isInteger(eventId) || eventId <= 0) {
+            throw new Error(`Invalid event ID: ${event.id}`);
+          }
 
-    if (lowRisk.length > 0) {
-      recommendations.push(
-        "Continue monitoring low-risk events for changes in behaviour or severity."
-      );
-    }
+          const response = await fetch(
+            `${API_URL}/api/analyst/analyse/${eventId}`,
+            { method: "POST" }
+          );
 
-    setAnalysis({
-      generatedAt: new Date().toLocaleString(),
-      total: events.length,
-      high: highRisk.length,
-      medium: mediumRisk.length,
-      low: lowRisk.length,
-      indicators,
-      recommendations,
-    });
+          if (!response.ok) {
+            throw new Error(
+              `Analysis failed for ${event.id}: HTTP ${response.status}`
+            );
+          }
+
+          return response.json();
+        })
+      );
+
+      const high = reports.filter(
+        r => ["HIGH", "CRITICAL"].includes(r.risk_level)
+      ).length;
+
+      const medium = reports.filter(
+        r => r.risk_level === "MEDIUM"
+      ).length;
+
+      const low = reports.filter(
+        r => r.risk_level === "LOW"
+      ).length;
+
+      setAnalysis({
+        generatedAt: new Date().toLocaleString(),
+        total: reports.length,
+        high,
+        medium,
+        low,
+        reports,
+        indicators: [
+          ...new Set(
+            reports.flatMap(r => r.threats_identified || [])
+          )
+        ],
+        recommendations: [
+          ...new Set(
+            reports.flatMap(r => r.recommendations || [])
+          )
+        ]
+      });
+    } catch (err) {
+      console.error("SENTINEL Analyst:", err);
+      setError(err.message || "Unable to generate analysis.");
+    } finally {
+      setAnalysing(false);
+    }
   }
 
   return (
@@ -841,7 +775,7 @@ function AIAnalyst({ events, stats, onRefresh, loading }) {
       <PageHeader
         eyebrow="SECURITY INTELLIGENCE"
         title="AI Analyst"
-        description="Review security event patterns and generate a rule-based analysis."
+        description="Investigate recorded security events using the SENTINEL backend analyst."
         onRefresh={onRefresh}
         loading={loading}
       />
@@ -854,17 +788,29 @@ function AIAnalyst({ events, stats, onRefresh, loading }) {
         <div>
           <h3>Security Analysis Workspace</h3>
           <p>
-            Analyse recorded events, review risk levels and identify
-            recommended investigation priorities.
+            Review individual security assessments, identify indicators
+            and prioritise investigations.
           </p>
-          <span className="demo-label"><i /> RULE-BASED DEMONSTRATION</span>
+          <span className="demo-label">
+            <i /> BACKEND ANALYST · RULE-BASED ENGINE
+          </span>
         </div>
 
-        <button className="primary-button" onClick={runAnalysis}>
+        <button
+          className="primary-button"
+          onClick={runAnalysis}
+          disabled={analysing || loading || events.length === 0}
+        >
           <BrainCircuit size={17} />
-          Generate analysis
+          {analysing ? "Analysing..." : "Generate analysis"}
         </button>
       </div>
+
+      {error && (
+        <div className="panel">
+          <p>{error}</p>
+        </div>
+      )}
 
       <section className="stats">
         <Stat title="Events Analysed" value={analysis?.total ?? stats.total_events} icon={Activity} color="purple" />
@@ -885,34 +831,55 @@ function AIAnalyst({ events, stats, onRefresh, loading }) {
 
           <h4>Security observations</h4>
           <p>
-            The analysis reviewed {analysis.total} recorded events.
-            It identified {analysis.high} high or critical events,
-            {` ${analysis.medium} medium-risk events`} and
-            {` ${analysis.low} low-risk events`}.
+            The backend analyst reviewed {analysis.total} events:
+            {" "}{analysis.high} high or critical,
+            {" "}{analysis.medium} medium and
+            {" "}{analysis.low} low risk.
           </p>
 
-          <h4>Recorded indicators</h4>
+          <h4>Individual Event Assessments</h4>
+
+          {analysis.reports.map(report => (
+            <div className="analysis-event" key={report.event_id}>
+              <h4>
+                Event #{report.event_id} · {report.risk_level}
+              </h4>
+              <p>{report.assessment}</p>
+              <p><strong>Source IP:</strong> {report.source_ip}</p>
+              <p><strong>Risk score:</strong> {report.risk_score}/100</p>
+              <p><strong>Priority:</strong> {report.priority}</p>
+              <p>
+                <strong>Human review required:</strong>{" "}
+                {report.requires_human_review ? "Yes" : "No"}
+              </p>
+            </div>
+          ))}
+
+          <h4>Recorded Indicators</h4>
           {analysis.indicators.length > 0 ? (
             <ul>
-              {analysis.indicators.map((indicator, index) => (
-                <li key={index}>{indicator}</li>
+              {analysis.indicators.map((item, index) => (
+                <li key={index}>{item}</li>
               ))}
             </ul>
           ) : (
-            <p>No additional indicators were recorded.</p>
+            <p>No additional indicators recorded.</p>
           )}
 
-          <h4>Recommended actions</h4>
-          <ul>
-            {analysis.recommendations.map((recommendation, index) => (
-              <li key={index}>{recommendation}</li>
-            ))}
-          </ul>
+          <h4>Recommended Actions</h4>
+          {analysis.recommendations.length > 0 ? (
+            <ul>
+              {analysis.recommendations.map((item, index) => (
+                <li key={index}>{item}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>No additional recommendations.</p>
+          )}
 
           <p className="muted">
-            This is a rule-based summary of the records available in the
-            local database. It does not use a trained AI model or replace
-            professional security investigation.
+            Analysis is produced by the internal rule-based analyst.
+            It is not a generative AI assessment and requires human review.
           </p>
         </div>
       ) : (
@@ -920,11 +887,15 @@ function AIAnalyst({ events, stats, onRefresh, loading }) {
           <BrainCircuit size={35} />
           <h3>Ready to analyse security events</h3>
           <p>
-            Select Generate analysis to review the recorded events
-            and produce investigation recommendations.
+            Generate an assessment for every recorded event.
           </p>
-          <button className="ai-button" onClick={runAnalysis}>
-            Generate analysis <ChevronRight size={16} />
+          <button
+            className="ai-button"
+            onClick={runAnalysis}
+            disabled={analysing || loading || events.length === 0}
+          >
+            {analysing ? "Analysing..." : "Generate analysis"}
+            <ChevronRight size={16} />
           </button>
         </div>
       )}
@@ -934,12 +905,7 @@ function AIAnalyst({ events, stats, onRefresh, loading }) {
   );
 }
 
-function NetworkMonitor({
-  events,
-  onRefresh,
-  loading,
-  minimumAlertScore
-}) {
+function NetworkMonitor({ events, onRefresh, loading, minimumAlertScore }) {
   const [search, setSearch] = useState("");
 
   const ipGroups = events.reduce((groups, event) => {
@@ -1049,9 +1015,7 @@ function NetworkMonitor({
               ))}
 
               {networkEntries.length === 0 && (
-                <tr>
-                  <td colSpan="5">No matching IP addresses found.</td>
-                </tr>
+                <tr><td colSpan="5">No matching IP addresses found.</td></tr>
               )}
             </tbody>
           </table>
@@ -1062,9 +1026,7 @@ function NetworkMonitor({
         <div className="panel-heading">
           <div>
             <h3>Flagged Network Events</h3>
-            <p>
-              Events with risk scores of {minimumAlertScore} or higher
-            </p>
+            <p>Events with risk scores of {minimumAlertScore} or higher</p>
           </div>
         </div>
 
@@ -1201,7 +1163,7 @@ function IncidentReports({ events, stats, onRefresh, loading }) {
           </div>
 
           <p className="muted">
-            This report reflects the information available in the local
+            This report reflects the information available in the
             demonstration database at the time of generation.
           </p>
         </div>
@@ -1222,12 +1184,9 @@ function IncidentReports({ events, stats, onRefresh, loading }) {
 }
 
 function SettingsPage({
-  autoRefresh,
-  setAutoRefresh,
-  minimumAlertScore,
-  setMinimumAlertScore,
-  notificationsEnabled,
-  setNotificationsEnabled,
+  autoRefresh, setAutoRefresh,
+  minimumAlertScore, setMinimumAlertScore,
+  notificationsEnabled, setNotificationsEnabled,
   apiStatus
 }) {
   return (
@@ -1266,7 +1225,7 @@ function SettingsPage({
         <div className="setting-row">
           <div>
             <strong>High-risk alert display</strong>
-            <p>Show the notification preference in the workspace.</p>
+            <p>Enable or disable the dashboard notification preference.</p>
           </div>
 
           <label className="setting-toggle">
@@ -1349,7 +1308,7 @@ function SettingsPage({
           recording, analysing and reviewing security events.
         </p>
         <p className="muted">
-          Dashboard preferences are temporary and are reset when the
+          Dashboard preferences are temporary and reset when the
           application session is restarted. These settings do not change
           backend security policies.
         </p>
@@ -1389,9 +1348,7 @@ function EventTable({ events }) {
           ))}
 
           {events.length === 0 && (
-            <tr>
-              <td colSpan="5">No recorded events available.</td>
-            </tr>
+            <tr><td colSpan="5">No recorded events available.</td></tr>
           )}
         </tbody>
       </table>
@@ -1422,13 +1379,7 @@ function SeverityBadge({ severity }) {
   );
 }
 
-function PageHeader({
-  eyebrow,
-  title,
-  description,
-  onRefresh,
-  loading
-}) {
+function PageHeader({ eyebrow, title, description, onRefresh, loading }) {
   return (
     <section className="welcome">
       <div>
@@ -1474,10 +1425,7 @@ function Modal({ title, children, onClose }) {
 
         {children}
 
-        <button
-          className="primary-button"
-          onClick={onClose}
-        >
+        <button className="primary-button" onClick={onClose}>
           Close
         </button>
       </div>
