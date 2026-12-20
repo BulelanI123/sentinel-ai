@@ -1,15 +1,17 @@
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, ConfigDict
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from detector import analyse_event
+from ml_anomaly import analyse_anomaly
 from analyst import analyse_security_event as generate_analyst_report
+from gemini_analyst import analyse_with_gemini
 from incident_manager import (
     build_incident_title,
     build_incident_description,
@@ -18,13 +20,28 @@ from incident_manager import (
 from database import engine, get_db
 from models import Base, ThreatEvent, Incident
 
+
+# --------------------------------------------------
+# DATABASE INITIALISATION
+# --------------------------------------------------
+
 Base.metadata.create_all(bind=engine)
+
+
+# --------------------------------------------------
+# APPLICATION
+# --------------------------------------------------
 
 app = FastAPI(
     title="SENTINEL AI",
-    description="Security Operations Centre API",
-    version="2.0.0"
+    description=(
+        "Security Operations Centre API providing "
+        "rule-based detection, statistical anomaly "
+        "analysis and incident management."
+    ),
+    version="2.1.0"
 )
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -34,40 +51,62 @@ app.add_middleware(
         "https://sentinel-lg9ko6uw1-bulelani3.vercel.app",
     ],
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["*"],
 )
 
-class HealthResponse(BaseModel):
-    status: str
-    service: str
-    timestamp: str
+
+# --------------------------------------------------
+# REQUEST MODELS
+# --------------------------------------------------
 
 class SecurityEvent(BaseModel):
-    event_type: str
-    failed_attempts: int = 0
-    source_ip: str = "Unknown"
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    event_type: str = Field(min_length=2, max_length=100)
+    failed_attempts: int = Field(default=0, ge=0, le=100000)
+    source_ip: str = Field(default="Unknown", min_length=1, max_length=100)
+
 
 class IncidentUpdate(BaseModel):
     status: Optional[str] = None
-    assigned_to: Optional[str] = None
-    investigation_notes: Optional[str] = None
+    assigned_to: Optional[str] = Field(default=None, max_length=150)
+    investigation_notes: Optional[str] = Field(default=None, max_length=10000)
+
+
+# --------------------------------------------------
+# HEALTH AND SYSTEM
+# --------------------------------------------------
 
 @app.get("/")
 def home():
     return {
         "message": "SENTINEL AI backend is running",
         "status": "online",
-        "version": "2.0.0"
+        "version": "2.1.0",
+        "documentation": "/docs"
     }
 
-@app.get("/api/health", response_model=HealthResponse)
+
+@app.get("/api/health")
 def health_check():
     return {
         "status": "online",
         "service": "SENTINEL AI",
-        "timestamp": datetime.now().isoformat()
+        "version": "2.1.0",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "components": {
+            "rule_based_detection": "available",
+            "statistical_anomaly_detection": "available",
+            "analyst": "available",
+            "incident_management": "available"
+        }
     }
+
+
+# --------------------------------------------------
+# RULE-BASED THREAT DETECTION
+# --------------------------------------------------
 
 @app.post("/api/analyse")
 def analyse_security_event_endpoint(
@@ -84,15 +123,41 @@ def analyse_security_event_endpoint(
         threats_detected=result["threats_detected"]
     )
 
-    db.add(new_threat)
-    db.commit()
-    db.refresh(new_threat)
+    try:
+        db.add(new_threat)
+        db.commit()
+        db.refresh(new_threat)
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save security event"
+        )
 
     return {
-        "message": "Security event analysed and saved successfully",
+        "message": "Security event analysed and saved",
         "event_id": new_threat.id,
         "result": result
     }
+
+
+# --------------------------------------------------
+# STATISTICAL ANOMALY DETECTION
+# --------------------------------------------------
+
+@app.post("/api/ml/analyse")
+def analyse_event_with_statistics(event: SecurityEvent):
+    result = analyse_anomaly(event.model_dump())
+
+    return {
+        "message": "Statistical anomaly analysis completed",
+        "result": result
+    }
+
+
+# --------------------------------------------------
+# THREAT RECORDS
+# --------------------------------------------------
 
 @app.get("/api/threats")
 def get_threats(db: Session = Depends(get_db)):
@@ -101,6 +166,26 @@ def get_threats(db: Session = Depends(get_db)):
         .order_by(ThreatEvent.id.desc())
         .all()
     )
+
+
+@app.get("/api/threats/{event_id}")
+def get_threat(event_id: int, db: Session = Depends(get_db)):
+    event = db.query(ThreatEvent).filter(
+        ThreatEvent.id == event_id
+    ).first()
+
+    if not event:
+        raise HTTPException(
+            status_code=404,
+            detail="Security event not found"
+        )
+
+    return event
+
+
+# --------------------------------------------------
+# SECURITY ANALYST
+# --------------------------------------------------
 
 @app.post("/api/analyst/analyse/{event_id}")
 def analyse_recorded_event(
@@ -128,15 +213,81 @@ def analyse_recorded_event(
 
     return generate_analyst_report(event_data)
 
+# --------------------------------------------------
+# GEMINI AI SECURITY ANALYST
+# --------------------------------------------------
+
+@app.post("/api/analyst/gemini/{event_id}")
+def analyse_recorded_event_with_gemini(
+    event_id: int,
+    db: Session = Depends(get_db)
+):
+    event = db.query(ThreatEvent).filter(
+        ThreatEvent.id == event_id
+    ).first()
+
+    if not event:
+        raise HTTPException(
+            status_code=404,
+            detail="Security event not found"
+        )
+
+    event_data = {
+        "id": event.id,
+        "event_type": event.event_type,
+        "source_ip": event.source_ip,
+        "risk_score": event.risk_score,
+        "risk_level": event.risk_level,
+        "threats_detected": event.threats_detected or []
+    }
+
+    try:
+        return analyse_with_gemini(event_data)
+    except RuntimeError as error:
+        message = str(error)
+        if "API key is missing" in message:
+            raise HTTPException(
+                status_code=503,
+                detail="Gemini API key is not configured."
+            )
+        print(f"Gemini analysis error: {message}")
+        raise HTTPException(
+            status_code=502,
+            detail="Gemini analysis failed. Check backend logs."
+        )
+
+
+
+# --------------------------------------------------
+# INCIDENT MANAGEMENT
+# --------------------------------------------------
+
 @app.get("/api/incidents")
 def get_incidents(db: Session = Depends(get_db)):
-    incidents = (
+    return (
         db.query(Incident)
         .order_by(Incident.created_at.desc())
         .all()
     )
 
-    return incidents
+
+@app.get("/api/incidents/{incident_id}")
+def get_incident(
+    incident_id: int,
+    db: Session = Depends(get_db)
+):
+    incident = db.query(Incident).filter(
+        Incident.id == incident_id
+    ).first()
+
+    if not incident:
+        raise HTTPException(
+            status_code=404,
+            detail="Incident not found"
+        )
+
+    return incident
+
 
 @app.post("/api/incidents/from-event/{event_id}")
 def create_incident_from_event(
@@ -175,14 +326,22 @@ def create_incident_from_event(
         )
     )
 
-    db.add(incident)
-    db.commit()
-    db.refresh(incident)
+    try:
+        db.add(incident)
+        db.commit()
+        db.refresh(incident)
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to create incident"
+        )
 
     return {
         "message": "Incident created successfully",
         "incident": incident
     }
+
 
 @app.patch("/api/incidents/{incident_id}")
 def update_incident(
@@ -219,15 +378,27 @@ def update_incident(
     for field, value in changes.items():
         setattr(incident, field, value)
 
-    incident.updated_at = datetime.utcnow()
+    incident.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
-    db.commit()
-    db.refresh(incident)
+    try:
+        db.commit()
+        db.refresh(incident)
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to update incident"
+        )
 
     return {
         "message": "Incident updated successfully",
         "incident": incident
     }
+
+
+# --------------------------------------------------
+# DASHBOARD STATISTICS
+# --------------------------------------------------
 
 @app.get("/api/stats")
 def get_stats(db: Session = Depends(get_db)):
@@ -259,6 +430,10 @@ def get_stats(db: Session = Depends(get_db)):
         Incident.status.in_(["OPEN", "INVESTIGATING"])
     ).count()
 
+    resolved_incidents = db.query(Incident).filter(
+        Incident.status == "RESOLVED"
+    ).count()
+
     return {
         "total_events": total_events,
         "critical_events": critical_events,
@@ -269,5 +444,6 @@ def get_stats(db: Session = Depends(get_db)):
             average_risk_score or 0, 1
         ),
         "total_incidents": total_incidents,
-        "open_incidents": open_incidents
+        "open_incidents": open_incidents,
+        "resolved_incidents": resolved_incidents
     }

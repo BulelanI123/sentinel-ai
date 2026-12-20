@@ -1,4 +1,5 @@
-﻿def analyse_security_event(event):
+﻿
+def analyse_security_event(event):
     """
     Generate a transparent, rule-based security analysis.
     This is not a live generative AI response.
